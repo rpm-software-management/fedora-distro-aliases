@@ -6,10 +6,62 @@ a list or implement a code similar to this.
 
 import itertools
 import operator
-import requests
 from typing import Optional
+
+import requests
 from munch import Munch
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
 from fedora_distro_aliases.cache import Cache, SaveLoad
+
+# Bodhi occasionally fails transiently (e.g. with a 502 Bad Gateway) or the
+# network connection breaks.  Retry such failures with exponential backoff
+# instead of failing right away.
+RETRY_ATTEMPTS = 5
+RETRY_BACKOFF = 4  # seconds, gives delays 0, 8, 16, 32
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+REQUEST_TIMEOUT = 30  # seconds
+
+
+def _create_session():
+    """
+    Create a requests session retrying transient Bodhi failures with backoff.
+    """
+    # Keep the Retry arguments compatible with urllib3 1.x, which is what
+    # RHEL/EPEL 8 (1.24) and 9/10 (1.26) provide.  In particular, do not use
+    # ``allowed_methods`` or ``backoff_max``; they are only available in
+    # newer urllib3 versions.  This library only issues GET requests and GET
+    # is retryable by default in all supported urllib3 versions.
+    retries = Retry(
+        total=RETRY_ATTEMPTS - 1,
+        connect=RETRY_ATTEMPTS - 1,
+        read=RETRY_ATTEMPTS - 1,
+        status=RETRY_ATTEMPTS - 1,
+        backoff_factor=RETRY_BACKOFF,
+        status_forcelist=RETRYABLE_STATUS_CODES,
+        respect_retry_after_header=True,
+        # Return the last response so we can raise the usual requests error
+        # with the response body and status code after all retries are spent.
+        raise_on_status=False,
+    )
+    adapter = HTTPAdapter(max_retries=retries)
+    session = requests.Session()
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+_SESSION = _create_session()
+
+
+def _bodhi_get(url, params):
+    """
+    Perform a Bodhi API request through the retrying session.
+    """
+    response = _SESSION.get(url, params=params, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    return response
 
 
 def bodhi_active_releases():
@@ -25,11 +77,10 @@ def bodhi_active_releases():
     # additional pages to make sure we don't miss any releases.
     page = 1
     while True:
-        response = requests.get(
+        response = _bodhi_get(
             bodhi_url,
             params={"state": states, "page": page}
         )
-        response.raise_for_status()
         response_json = response.json()
         releases.extend(response_json["releases"])
         if page == response_json["pages"]:

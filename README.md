@@ -80,6 +80,15 @@ If you need a numeric version even for rawhide:
 ```
 
 
+## Retries
+
+Bodhi API requests are retried automatically on transient failures (network
+errors, `429`, `500`, `502`, `503`, `504`) with exponential backoff. There are
+5 attempts in total (`backoff_factor=4`, delays 0, 8, 16, and 32 seconds).
+Non-transient errors such as `404` are not retried. The implementation only
+uses `urllib3` features available in the versions shipped with RHEL/EPEL 8 and
+newer.
+
 ## Caching
 
 To avoid a single point of failure on Bodhi API, we can cache successfully
