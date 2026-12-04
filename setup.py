@@ -20,6 +20,7 @@ setup_requires = [
 install_requires = [
     "munch",
     "requests",
+    "urllib3",
 ]
 
 __description__ = "Aliases for active Fedora releases"

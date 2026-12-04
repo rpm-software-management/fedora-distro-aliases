@@ -33,7 +33,7 @@ class TestCache(TestCase):
         with self.assertRaises(BadCache):
             cache.load()
 
-    @patch("requests.get")
+    @patch("fedora_distro_aliases._SESSION.get")
     def test_cached_distro_aliases(self, requests_get):
         """
         Test `get_distro_aliases` support for caching

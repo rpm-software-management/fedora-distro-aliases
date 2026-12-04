@@ -31,7 +31,7 @@ def test_distro():
     assert "additional" not in distro
 
 
-@patch("requests.get")
+@patch("fedora_distro_aliases._SESSION.get")
 def test_f40_branch_to_final_release_window(requests_get):
     """
     Test that everything behaves as expected during the window from branching
@@ -55,7 +55,7 @@ def test_f40_branch_to_final_release_window(requests_get):
     assert version_numbers == ["38", "39", "40", "41"]
 
 
-@patch("requests.get")
+@patch("fedora_distro_aliases._SESSION.get")
 def test_f42_frozen_release(requests_get):
     """
     Test that everything behaves as expected when a branched release is frozen.
@@ -74,7 +74,7 @@ def test_f42_frozen_release(requests_get):
     assert namevers == expected
 
 
-@patch("requests.get")
+@patch("fedora_distro_aliases._SESSION.get")
 def test_epel10_aliases(requests_get):
     """
     Test EPEL 10 minor version aliases.
@@ -101,7 +101,7 @@ def test_epel10_aliases(requests_get):
     assert namevers == expected
 
 
-@patch("requests.get")
+@patch("fedora_distro_aliases._SESSION.get")
 def test_epel10_aliases_multiple_branched(requests_get):
     """
     Test EPEL 10 minor version aliases when multiple minor versions
@@ -129,7 +129,7 @@ def test_epel10_aliases_multiple_branched(requests_get):
     assert namevers == expected
 
 
-@patch("requests.get")
+@patch("fedora_distro_aliases._SESSION.get")
 def test_pagination(requests_get):
     """
     Test that pagination works as expected.
@@ -161,7 +161,7 @@ def test_pagination(requests_get):
     ]
 
 
-@patch("requests.get")
+@patch("fedora_distro_aliases._SESSION.get")
 def test_filter_distro(requests_get):
     """
     Test the `filter_distro` function
